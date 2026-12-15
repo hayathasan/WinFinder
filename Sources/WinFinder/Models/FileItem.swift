@@ -1,0 +1,82 @@
+import AppKit
+import Foundation
+import UniformTypeIdentifiers
+
+/// A single file system entry (file, package, or directory) shown in the explorer.
+struct FileItem: Identifiable, Hashable {
+	let url: URL
+	let name: String
+	let isDirectory: Bool
+	let size: Int64
+	let dateModified: Date?
+	let fileTypeDescription: String
+	let isHidden: Bool
+	let icon: NSImage
+
+	var id: URL { url }
+
+	/// Reads metadata and the native icon for the item at `url`.
+	/// Returns `nil` when the item no longer exists or cannot be inspected.
+	init?(url: URL) {
+		let keys: Set<URLResourceKey> = [
+			.isDirectoryKey,
+			.fileSizeKey,
+			.contentModificationDateKey,
+			.isHiddenKey,
+			.typeIdentifierKey
+		]
+		guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
+
+		let isDirectory = values.isDirectory ?? false
+		let typeIdentifier = values.typeIdentifier
+
+		self.url = url
+		self.name = url.lastPathComponent
+		self.isDirectory = isDirectory
+		self.size = isDirectory ? 0 : Int64(values.fileSize ?? 0)
+		self.dateModified = values.contentModificationDate
+		self.isHidden = (values.isHidden ?? false) || url.lastPathComponent.hasPrefix(".")
+		self.fileTypeDescription = Self.describe(
+			isDirectory: isDirectory,
+			typeIdentifier: typeIdentifier,
+			fileExtension: url.pathExtension
+		)
+		self.icon = NSWorkspace.shared.icon(forFile: url.path)
+	}
+
+	// MARK: - Formatting helpers
+
+	var formattedSize: String {
+		guard !isDirectory else { return "--" }
+		return ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
+	}
+
+	var formattedDate: String {
+		dateModified?.formatted(date: .abbreviated, time: .shortened) ?? "--"
+	}
+
+	// MARK: - Equatable / Hashable
+
+	static func == (lhs: FileItem, rhs: FileItem) -> Bool {
+		lhs.url == rhs.url
+	}
+
+	func hash(into hasher: inout Hasher) {
+		hasher.combine(url)
+	}
+
+	// MARK: - Private
+
+	private static func describe(isDirectory: Bool, typeIdentifier: String?, fileExtension: String) -> String {
+		if let typeIdentifier, typeIdentifier == UTType.applicationBundle.identifier {
+			return "Application"
+		}
+		if isDirectory {
+			return "Folder"
+		}
+		if let typeIdentifier, let type = UTType(typeIdentifier), let description = type.localizedDescription {
+			return description
+		}
+		return fileExtension.isEmpty ? "Document" : "\(fileExtension.uppercased()) file"
+	}
+}
