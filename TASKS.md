@@ -154,7 +154,7 @@ Status: Phase 1 shipped; Phases 2–7 open.
 | Phase | Work | Status |
 |---|---|---|
 | 1. Sort core | `SortColumn` gains Date Created; folders-first toggle (default off); “Sort by” submenu with checkmarks and Asc/Desc; sort prefs persisted | done |
-| 2. Grouping model | `GroupKey` enum + bucket functions (name letter, date buckets, size buckets, type); `[FileRow]` model (`.header` / `.item`); in-group secondary sort | open |
+| 2. Grouping model | `GroupKey` enum + bucket functions (name letter, date buckets, size buckets, type); `[FileRow]` model (`.header` / `.item`); in-group secondary sort | done (model only, no UI yet) |
 | 3. Details grouped UI | `Section(isExpanded:)` headers, collapse state, selection pruning for hidden groups | open |
 | 4. Grid grouped UI | Spike `LazyVGrid` sections; fallback = one `LazyVGrid` per group inside `LazyVStack`; recheck marquee frames | open |
 | 5. Interaction hardening | Keyboard/marquee/drag/Quick Look across headers and collapsed groups; visible vs total counts in status bar | open |
@@ -163,7 +163,9 @@ Status: Phase 1 shipped; Phases 2–7 open.
 
 Decisions taken:
 - Folders first is a toggle, off by default (Windows mixes folders with files).
-- Grouping buckets: Name A–Z, Date Today/Yesterday/Last week/Earlier this month/Earlier this year/A long time ago, Size Zero/Tiny/Small/Medium/Large/Huge, Type by kind description; folders use an “Unspecified” size bucket.
+- Grouping buckets: Name (0 – 9, A–Z, Other), Date (Future, Today, Yesterday, Earlier this week, Last week, Earlier this month, Last month, Earlier this year, A long time ago), Size (Unspecified, Zero, Tiny, Small, Medium, Large, Huge), Type by kind description.
+- Group order follows the active sort direction; items keep the active sort order inside each group.
+- XCTest is unavailable with Command Line Tools only, so bucket logic is verified by a scratch `swiftc` harness instead of a test target.
 - Grouping is applied after search filtering; empty groups are hidden.
 - Collapsing a group deselects its hidden items.
 - Per-folder view settings are Phase 6; Phase 1 persists sort globally.

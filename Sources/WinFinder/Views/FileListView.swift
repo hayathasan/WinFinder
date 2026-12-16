@@ -109,7 +109,7 @@ private struct DetailsList: View {
 
 	var body: some View {
 		List(viewModel.items, selection: $viewModel.selectedItemIDs) { item in
-			FileRow(item: item, viewModel: viewModel)
+			FileRowView(item: item, viewModel: viewModel)
 				.tag(item.url)
 				.contextMenu { FileContextMenu(item: item, viewModel: viewModel) }
 				.draggable(item.url)
@@ -167,7 +167,7 @@ private struct DetailsList: View {
 
 
 
-private struct FileRow: View {
+private struct FileRowView: View {
 	let item: FileItem
 	@ObservedObject var viewModel: ExplorerViewModel
 

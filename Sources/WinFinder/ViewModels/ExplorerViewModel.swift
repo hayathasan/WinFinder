@@ -50,6 +50,8 @@ final class ExplorerViewModel: ObservableObject {
 
 	@Published var currentURL: URL
 	@Published var items: [FileItem] = []
+	/// Buckets of `items` when `groupBy != .none`; empty for a flat list.
+	@Published private(set) var groups: [FileGroup] = []
 	@Published var selectedItemIDs: Set<URL> = []
 	@Published var showHiddenFiles: Bool
 	@Published var viewMode: ViewMode = .details
@@ -72,6 +74,14 @@ final class ExplorerViewModel: ObservableObject {
 		didSet {
 			guard oldValue != foldersFirst else { return }
 			UserDefaults.standard.set(foldersFirst, forKey: Self.foldersFirstKey)
+			applyFilterAndSort()
+		}
+	}
+	/// Buckets the list under group headers; `.none` keeps a flat list.
+	@Published var groupBy: GroupKey = .none {
+		didSet {
+			guard oldValue != groupBy else { return }
+			UserDefaults.standard.set(groupBy.rawValue, forKey: Self.groupByKey)
 			applyFilterAndSort()
 		}
 	}
@@ -107,6 +117,7 @@ final class ExplorerViewModel: ObservableObject {
 	private static let sortColumnKey = "WinFinder.sortColumn"
 	private static let sortAscendingKey = "WinFinder.sortAscending"
 	private static let foldersFirstKey = "WinFinder.foldersFirst"
+	private static let groupByKey = "WinFinder.groupBy"
 
 	init(initialURL: URL? = nil, service: FileSystemService = FileSystemService()) {
 		self.service = service
@@ -123,6 +134,10 @@ final class ExplorerViewModel: ObservableObject {
 		}
 		if defaults.object(forKey: Self.foldersFirstKey) != nil {
 			self.foldersFirst = defaults.bool(forKey: Self.foldersFirstKey)
+		}
+		if let storedGroup = defaults.string(forKey: Self.groupByKey),
+			let key = GroupKey(rawValue: storedGroup) {
+			self.groupBy = key
 		}
 
 		let watcher = DirectoryWatcher { [weak self] in
@@ -147,6 +162,14 @@ final class ExplorerViewModel: ObservableObject {
 
 	var selectedItems: [FileItem] {
 		items.filter { selectedItemIDs.contains($0.url) }
+	}
+
+	/// Visible row order: group headers interleaved with their items.
+	var rows: [FileRow] {
+		guard !groups.isEmpty else { return items.map(FileRow.item) }
+		return groups.flatMap { group in
+			[FileRow.header(group)] + group.items.map(FileRow.item)
+		}
 	}
 
 	// MARK: - Loading
@@ -304,6 +327,7 @@ final class ExplorerViewModel: ObservableObject {
 		}
 
 		items = result
+		groups = Grouping.groups(for: result, by: groupBy, ascending: sortAscending)
 	}
 
 	// MARK: - Private
