@@ -52,6 +52,8 @@ final class ExplorerViewModel: ObservableObject {
 	@Published var items: [FileItem] = []
 	/// Buckets of `items` when `groupBy != .none`; empty for a flat list.
 	@Published private(set) var groups: [FileGroup] = []
+	/// Group IDs the user has collapsed; in-memory only for now.
+	@Published private(set) var collapsedGroupIDs: Set<String> = []
 	@Published var selectedItemIDs: Set<URL> = []
 	@Published var showHiddenFiles: Bool
 	@Published var viewMode: ViewMode = .details
@@ -82,6 +84,7 @@ final class ExplorerViewModel: ObservableObject {
 		didSet {
 			guard oldValue != groupBy else { return }
 			UserDefaults.standard.set(groupBy.rawValue, forKey: Self.groupByKey)
+			collapsedGroupIDs.removeAll()
 			applyFilterAndSort()
 		}
 	}
@@ -169,6 +172,27 @@ final class ExplorerViewModel: ObservableObject {
 		guard !groups.isEmpty else { return items.map(FileRow.item) }
 		return groups.flatMap { group in
 			[FileRow.header(group)] + group.items.map(FileRow.item)
+		}
+	}
+
+	/// Items currently visible, skipping groups the user collapsed.
+	var visibleItems: [FileItem] {
+		guard !groups.isEmpty else { return items }
+		return groups.filter { !isGroupCollapsed($0) }.flatMap(\.items)
+	}
+
+	func isGroupCollapsed(_ group: FileGroup) -> Bool {
+		collapsedGroupIDs.contains(group.id)
+	}
+
+	/// Collapses or expands a group; hidden items are removed from the selection.
+	func toggleGroupCollapsed(_ group: FileGroup) {
+		if collapsedGroupIDs.contains(group.id) {
+			collapsedGroupIDs.remove(group.id)
+		} else {
+			collapsedGroupIDs.insert(group.id)
+			let hidden = Set(group.items.map(\.url))
+			selectedItemIDs = selectedItemIDs.subtracting(hidden)
 		}
 	}
 
@@ -278,6 +302,10 @@ final class ExplorerViewModel: ObservableObject {
 		foldersFirst = on
 	}
 
+	func setGroupBy(_ key: GroupKey) {
+		groupBy = key
+	}
+
 	// MARK: - Preferences
 
 	/// Toggles hidden files via the service and reloads the current directory.
@@ -334,6 +362,7 @@ final class ExplorerViewModel: ObservableObject {
 
 	private func prepareForNewLocation() {
 		selectedItemIDs.removeAll()
+		collapsedGroupIDs.removeAll()
 		if !searchQuery.isEmpty {
 			searchQuery = ""
 		}

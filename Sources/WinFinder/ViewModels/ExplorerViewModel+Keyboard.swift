@@ -111,15 +111,16 @@ extension ExplorerViewModel {
 	}
 
 	private func moveSelection(by delta: Int) {
-		guard !items.isEmpty else { return }
+		let visible = visibleItems
+		guard !visible.isEmpty else { return }
 
-		guard let currentIndex = items.firstIndex(where: { selectedItemIDs.contains($0.url) }) else {
-			let index = delta > 0 ? 0 : items.count - 1
-			selectedItemIDs = [items[index].url]
+		guard let currentIndex = visible.firstIndex(where: { selectedItemIDs.contains($0.url) }) else {
+			let index = delta > 0 ? 0 : visible.count - 1
+			selectedItemIDs = [visible[index].url]
 			return
 		}
 
-		let nextIndex = min(max(currentIndex + delta, 0), items.count - 1)
-		selectedItemIDs = [items[nextIndex].url]
+		let nextIndex = min(max(currentIndex + delta, 0), visible.count - 1)
+		selectedItemIDs = [visible[nextIndex].url]
 	}
 }

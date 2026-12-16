@@ -108,24 +108,26 @@ private struct DetailsList: View {
 	@State private var marqueeRect: CGRect?
 
 	var body: some View {
-		List(viewModel.items, selection: $viewModel.selectedItemIDs) { item in
-			FileRowView(item: item, viewModel: viewModel)
-				.tag(item.url)
-				.contextMenu { FileContextMenu(item: item, viewModel: viewModel) }
-				.draggable(item.url)
-				.modifier(FolderDropModifier(
-					viewModel: viewModel,
-					destination: item.url,
-					enabled: item.isDirectory && viewModel.renamingItemID != item.url
-				))
-				.background(
-					GeometryReader { proxy in
-						Color.clear.preference(
-							key: RowFramePreferenceKey.self,
-							value: [item.url: proxy.frame(in: .named("fileList"))]
-						)
+		Group {
+			if viewModel.groups.isEmpty {
+				List(viewModel.items, selection: $viewModel.selectedItemIDs) { item in
+					row(for: item)
+				}
+			} else {
+				List(selection: $viewModel.selectedItemIDs) {
+					ForEach(viewModel.groups) { group in
+						Section {
+							if !viewModel.isGroupCollapsed(group) {
+								ForEach(group.items) { item in
+									row(for: item)
+								}
+							}
+						} header: {
+							GroupHeaderView(group: group, viewModel: viewModel)
+						}
 					}
-				)
+				}
+			}
 		}
 		.coordinateSpace(name: "fileList")
 		.onPreferenceChange(RowFramePreferenceKey.self) { rowFrames = $0 }
@@ -162,6 +164,26 @@ private struct DetailsList: View {
 			guard let target else { return }
 			Task { await viewModel.activate(target) }
 		})
+	}
+
+	private func row(for item: FileItem) -> some View {
+		FileRowView(item: item, viewModel: viewModel)
+			.tag(item.url)
+			.contextMenu { FileContextMenu(item: item, viewModel: viewModel) }
+			.draggable(item.url)
+			.modifier(FolderDropModifier(
+				viewModel: viewModel,
+				destination: item.url,
+				enabled: item.isDirectory && viewModel.renamingItemID != item.url
+			))
+			.background(
+				GeometryReader { proxy in
+					Color.clear.preference(
+						key: RowFramePreferenceKey.self,
+						value: [item.url: proxy.frame(in: .named("fileList"))]
+					)
+				}
+			)
 	}
 }
 

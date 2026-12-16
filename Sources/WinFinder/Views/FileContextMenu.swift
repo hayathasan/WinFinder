@@ -113,6 +113,17 @@ struct BackgroundContextMenu: View {
 			))
 		}
 
+		Menu("Group by") {
+			ForEach(GroupKey.allCases, id: \.self) { key in
+				Toggle(key.title, isOn: Binding(
+					get: { viewModel.groupBy == key },
+					set: { isOn in
+						if isOn { viewModel.setGroupBy(key) }
+					}
+				))
+			}
+		}
+
 		Button(viewModel.showHiddenFiles ? "Hide Hidden Files" : "Show Hidden Files") {
 			viewModel.toggleHiddenFiles()
 		}
