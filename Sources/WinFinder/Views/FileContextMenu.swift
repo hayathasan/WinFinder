@@ -80,12 +80,51 @@ struct BackgroundContextMenu: View {
 			Task { await viewModel.refresh() }
 		}
 
+		Menu("Sort by") {
+			ForEach(ExplorerViewModel.SortColumn.allCases, id: \.self) { column in
+				Button {
+					viewModel.sort(by: column)
+				} label: {
+					menuLabel(column.title, checked: viewModel.sortColumn == column)
+				}
+			}
+
+			Divider()
+
+			Button {
+				viewModel.setSortDirection(ascending: true)
+			} label: {
+				menuLabel("Ascending", checked: viewModel.sortAscending)
+			}
+			Button {
+				viewModel.setSortDirection(ascending: false)
+			} label: {
+				menuLabel("Descending", checked: !viewModel.sortAscending)
+			}
+
+			Divider()
+
+			Button {
+				viewModel.toggleFoldersFirst()
+			} label: {
+				menuLabel("Folders First", checked: viewModel.foldersFirst)
+			}
+		}
+
 		Button(viewModel.showHiddenFiles ? "Hide Hidden Files" : "Show Hidden Files") {
 			viewModel.toggleHiddenFiles()
 		}
 
 		Button(thumbnails.showsThumbnails ? "Hide Thumbnails" : "Show Thumbnails") {
 			thumbnails.toggleShowsThumbnails()
+		}
+	}
+
+	private func menuLabel(_ title: String, checked: Bool) -> some View {
+		HStack(spacing: 6) {
+			Image(systemName: "checkmark")
+				.opacity(checked ? 1 : 0)
+			Text(title)
 		}
 	}
 }

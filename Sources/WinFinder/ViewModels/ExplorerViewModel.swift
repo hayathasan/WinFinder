@@ -23,11 +23,22 @@ enum ExplorerAlert: Identifiable {
 /// Drives the explorer window: location, listing, selection, filtering, sorting and history.
 @MainActor
 final class ExplorerViewModel: ObservableObject {
-	enum SortColumn: String {
+	enum SortColumn: String, CaseIterable {
 		case name
 		case dateModified
+		case dateCreated
 		case type
 		case size
+
+		var title: String {
+			switch self {
+			case .name: return "Name"
+			case .dateModified: return "Date Modified"
+			case .dateCreated: return "Date Created"
+			case .type: return "Type"
+			case .size: return "Size"
+			}
+		}
 	}
 
 	enum ViewMode: Hashable {
@@ -42,8 +53,28 @@ final class ExplorerViewModel: ObservableObject {
 	@Published var selectedItemIDs: Set<URL> = []
 	@Published var showHiddenFiles: Bool
 	@Published var viewMode: ViewMode = .details
-	@Published var sortColumn: SortColumn = .name
-	@Published var sortAscending: Bool = true
+	@Published var sortColumn: SortColumn = .name {
+		didSet {
+			guard oldValue != sortColumn else { return }
+			UserDefaults.standard.set(sortColumn.rawValue, forKey: Self.sortColumnKey)
+			applyFilterAndSort()
+		}
+	}
+	@Published var sortAscending: Bool = true {
+		didSet {
+			guard oldValue != sortAscending else { return }
+			UserDefaults.standard.set(sortAscending, forKey: Self.sortAscendingKey)
+			applyFilterAndSort()
+		}
+	}
+	/// Windows-style: off by default so folders sort together with files.
+	@Published var foldersFirst: Bool = false {
+		didSet {
+			guard oldValue != foldersFirst else { return }
+			UserDefaults.standard.set(foldersFirst, forKey: Self.foldersFirstKey)
+			applyFilterAndSort()
+		}
+	}
 	@Published var searchQuery: String = "" {
 		didSet {
 			guard oldValue != searchQuery else { return }
@@ -73,10 +104,26 @@ final class ExplorerViewModel: ObservableObject {
 	private var watcher: DirectoryWatcher?
 	private var cancellables: Set<AnyCancellable> = []
 
+	private static let sortColumnKey = "WinFinder.sortColumn"
+	private static let sortAscendingKey = "WinFinder.sortAscending"
+	private static let foldersFirstKey = "WinFinder.foldersFirst"
+
 	init(initialURL: URL? = nil, service: FileSystemService = FileSystemService()) {
 		self.service = service
 		self.currentURL = initialURL ?? service.homeURL
 		self.showHiddenFiles = service.showsHiddenFiles
+
+		let defaults = UserDefaults.standard
+		if let storedSort = defaults.string(forKey: Self.sortColumnKey),
+			let column = SortColumn(rawValue: storedSort) {
+			self.sortColumn = column
+		}
+		if defaults.object(forKey: Self.sortAscendingKey) != nil {
+			self.sortAscending = defaults.bool(forKey: Self.sortAscendingKey)
+		}
+		if defaults.object(forKey: Self.foldersFirstKey) != nil {
+			self.foldersFirst = defaults.bool(forKey: Self.foldersFirstKey)
+		}
 
 		let watcher = DirectoryWatcher { [weak self] in
 			Task { @MainActor [weak self] in
@@ -187,7 +234,21 @@ final class ExplorerViewModel: ObservableObject {
 			sortColumn = column
 			sortAscending = true
 		}
-		applyFilterAndSort()
+	}
+
+	func setSortDirection(ascending: Bool) {
+		sortAscending = ascending
+	}
+
+	/// Selects a sort key from the menu; unlike a header click it never flips direction.
+	func sort(by column: SortColumn) {
+		guard sortColumn != column else { return }
+		sortColumn = column
+		sortAscending = true
+	}
+
+	func toggleFoldersFirst() {
+		foldersFirst.toggle()
 	}
 
 	// MARK: - Preferences
@@ -201,7 +262,7 @@ final class ExplorerViewModel: ObservableObject {
 
 	// MARK: - Filtering & sorting
 
-	/// Applies the search filter, keeps folders grouped at the top, and sorts by the active column.
+	/// Applies the search filter, optional folders-first grouping, and sorts by the active column.
 	func applyFilterAndSort() {
 		let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
 		var result = allItems
@@ -211,9 +272,10 @@ final class ExplorerViewModel: ObservableObject {
 
 		let column = sortColumn
 		let ascending = sortAscending
+		let foldersFirst = self.foldersFirst
 
 		result.sort { lhs, rhs in
-			if lhs.isDirectory != rhs.isDirectory {
+			if foldersFirst, lhs.isDirectory != rhs.isDirectory {
 				return lhs.isDirectory
 			}
 
@@ -222,9 +284,9 @@ final class ExplorerViewModel: ObservableObject {
 			case .name:
 				ordered = lhs.name.localizedStandardCompare(rhs.name)
 			case .dateModified:
-				let left = lhs.dateModified ?? .distantPast
-				let right = rhs.dateModified ?? .distantPast
-				ordered = left == right ? .orderedSame : (left < right ? .orderedAscending : .orderedDescending)
+				ordered = Self.compareDates(lhs.dateModified, rhs.dateModified)
+			case .dateCreated:
+				ordered = Self.compareDates(lhs.dateCreated, rhs.dateCreated)
 			case .type:
 				ordered = lhs.fileTypeDescription.localizedCaseInsensitiveCompare(rhs.fileTypeDescription)
 			case .size:
@@ -262,5 +324,12 @@ final class ExplorerViewModel: ObservableObject {
 
 	private func isSameLocation(_ lhs: URL, _ rhs: URL) -> Bool {
 		lhs.standardizedFileURL.path == rhs.standardizedFileURL.path
+	}
+
+	private static func compareDates(_ lhs: Date?, _ rhs: Date?) -> ComparisonResult {
+		let left = lhs ?? .distantPast
+		let right = rhs ?? .distantPast
+		if left == right { return .orderedSame }
+		return left < right ? .orderedAscending : .orderedDescending
 	}
 }

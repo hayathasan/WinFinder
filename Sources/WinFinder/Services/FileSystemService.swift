@@ -222,7 +222,8 @@ struct FileSystemService {
 			.fileSizeKey,
 			.contentModificationDateKey,
 			.isHiddenKey,
-			.typeIdentifierKey
+			.typeIdentifierKey,
+			.creationDateKey
 		]
 
 		let urls = try FileManager.default.contentsOfDirectory(

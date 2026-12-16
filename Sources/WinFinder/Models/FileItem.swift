@@ -9,6 +9,7 @@ struct FileItem: Identifiable, Hashable {
 	let isDirectory: Bool
 	let size: Int64
 	let dateModified: Date?
+	let dateCreated: Date?
 	let fileTypeDescription: String
 	let isHidden: Bool
 
@@ -22,7 +23,8 @@ struct FileItem: Identifiable, Hashable {
 			.fileSizeKey,
 			.contentModificationDateKey,
 			.isHiddenKey,
-			.typeIdentifierKey
+			.typeIdentifierKey,
+			.creationDateKey
 		]
 		guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
 
@@ -34,6 +36,7 @@ struct FileItem: Identifiable, Hashable {
 		self.isDirectory = isDirectory
 		self.size = isDirectory ? 0 : Int64(values.fileSize ?? 0)
 		self.dateModified = values.contentModificationDate
+		self.dateCreated = values.creationDate
 		self.isHidden = (values.isHidden ?? false) || url.lastPathComponent.hasPrefix(".")
 		self.fileTypeDescription = Self.describe(
 			isDirectory: isDirectory,
@@ -57,6 +60,10 @@ struct FileItem: Identifiable, Hashable {
 
 	var formattedDate: String {
 		dateModified?.formatted(date: .abbreviated, time: .shortened) ?? "--"
+	}
+
+	var formattedDateCreated: String {
+		dateCreated?.formatted(date: .abbreviated, time: .shortened) ?? "--"
 	}
 
 	// MARK: - Equatable / Hashable

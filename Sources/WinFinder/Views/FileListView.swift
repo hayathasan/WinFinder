@@ -67,6 +67,8 @@ private struct DetailsHeader: View {
 				.frame(maxWidth: .infinity, alignment: .leading)
 			sortButton("Date Modified", column: .dateModified)
 				.frame(width: FileListLayout.dateWidth, alignment: .trailing)
+			sortButton("Date Created", column: .dateCreated)
+				.frame(width: FileListLayout.dateWidth, alignment: .trailing)
 			sortButton("Type", column: .type)
 				.frame(width: FileListLayout.typeWidth, alignment: .leading)
 			sortButton("Size", column: .size)
@@ -193,6 +195,11 @@ private struct FileRow: View {
 			}
 
 			Text(item.formattedDate)
+				.font(.caption)
+				.foregroundStyle(.secondary)
+				.frame(width: FileListLayout.dateWidth, alignment: .trailing)
+
+			Text(item.formattedDateCreated)
 				.font(.caption)
 				.foregroundStyle(.secondary)
 				.frame(width: FileListLayout.dateWidth, alignment: .trailing)

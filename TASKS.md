@@ -138,10 +138,35 @@ Acceptance:
 ### Views and columns
 
 - [ ] Resizable/reorderable columns with persisted widths.
-- [ ] Persist sort column, direction, view mode, hidden-file preference.
+- [x] Persist sort column, direction, and folders-first preference (global; per-folder settings still open).
+- [ ] Persist view mode and hidden-file preference across launches.
 - [ ] Adjustable icon size and row density.
 - [ ] Gallery view with larger thumbnails.
-- [ ] “Folders first” toggle and natural vs strict name sorting.
+- [x] “Folders first” toggle (Windows-style: off by default, folders sort with files) plus natural name sorting.
+- [ ] Strict (case/codepoint) name sorting option.
+
+---
+
+## Sorting & grouping scope (Windows Explorer parity)
+
+Status: Phase 1 shipped; Phases 2–7 open.
+
+| Phase | Work | Status |
+|---|---|---|
+| 1. Sort core | `SortColumn` gains Date Created; folders-first toggle (default off); “Sort by” submenu with checkmarks and Asc/Desc; sort prefs persisted | done |
+| 2. Grouping model | `GroupKey` enum + bucket functions (name letter, date buckets, size buckets, type); `[FileRow]` model (`.header` / `.item`); in-group secondary sort | open |
+| 3. Details grouped UI | `Section(isExpanded:)` headers, collapse state, selection pruning for hidden groups | open |
+| 4. Grid grouped UI | Spike `LazyVGrid` sections; fallback = one `LazyVGrid` per group inside `LazyVStack`; recheck marquee frames | open |
+| 5. Interaction hardening | Keyboard/marquee/drag/Quick Look across headers and collapsed groups; visible vs total counts in status bar | open |
+| 6. Per-folder persistence | `ViewSettingsStore` keyed by path with parent inheritance and known-folder defaults | open |
+| 7. Metadata attributes | Authors/Tags/Title via `NSMetadataItem` (not available in `URLResourceValues`), async load + cache, columns | optional |
+
+Decisions taken:
+- Folders first is a toggle, off by default (Windows mixes folders with files).
+- Grouping buckets: Name A–Z, Date Today/Yesterday/Last week/Earlier this month/Earlier this year/A long time ago, Size Zero/Tiny/Small/Medium/Large/Huge, Type by kind description; folders use an “Unspecified” size bucket.
+- Grouping is applied after search filtering; empty groups are hidden.
+- Collapsing a group deselects its hidden items.
+- Per-folder view settings are Phase 6; Phase 1 persists sort globally.
 
 ---
 
