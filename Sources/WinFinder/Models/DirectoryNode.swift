@@ -35,6 +35,14 @@ final class DirectoryNode: ObservableObject, Identifiable {
 		isLoading = false
 	}
 
+	/// Collapses this node and every expanded descendant.
+	func collapseAll() {
+		isExpanded = false
+		for child in children {
+			child.collapseAll()
+		}
+	}
+
 	/// Expands the chain of nodes leading to `target` so it becomes visible in the tree.
 	func reveal(_ target: URL) async {
 		let targetPath = target.standardizedFileURL.path

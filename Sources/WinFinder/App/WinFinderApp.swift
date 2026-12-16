@@ -7,6 +7,7 @@ struct WinFinderApp: App {
 			MainWindowView()
 		}
 		.windowStyle(.titleBar)
+		.windowToolbarStyle(.unifiedCompact)
 		.defaultSize(width: 1120, height: 700)
 		.commands {
 			NavigationCommands()
@@ -17,6 +18,10 @@ struct WinFinderApp: App {
 /// Actions exposed by the focused explorer window to menu commands.
 struct ExplorerActions {
 	var newFolder: () -> Void
+	var newTab: () -> Void
+	var closeTab: () -> Void
+	var nextTab: () -> Void
+	var toggleDualPane: () -> Void
 }
 
 private struct ExplorerActionsKey: FocusedValueKey {
@@ -53,6 +58,29 @@ struct NavigationCommands: Commands {
 				explorerActions?.newFolder()
 			}
 			.keyboardShortcut("n", modifiers: [.command, .shift])
+		}
+
+		CommandMenu("Tabs") {
+			Button("New Tab") {
+				explorerActions?.newTab()
+			}
+			.keyboardShortcut("t", modifiers: .command)
+
+			Button("Close Tab") {
+				explorerActions?.closeTab()
+			}
+			.keyboardShortcut("w", modifiers: .command)
+
+			Button("Next Tab") {
+				explorerActions?.nextTab()
+			}
+			.keyboardShortcut(.tab, modifiers: .control)
+
+			Divider()
+
+			Button("Toggle Dual Pane") {
+				explorerActions?.toggleDualPane()
+			}
 		}
 	}
 }

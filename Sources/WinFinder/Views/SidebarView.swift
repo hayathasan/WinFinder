@@ -5,7 +5,6 @@ struct SidebarView: View {
 	@ObservedObject var viewModel: ExplorerViewModel
 
 	@State private var rootNode: DirectoryNode
-	@State private var homeNode: DirectoryNode
 
 	private let service = FileSystemService()
 
@@ -21,14 +20,7 @@ struct SidebarView: View {
 			systemImage: "internaldrive",
 			service: service
 		)
-		let home = DirectoryNode(
-			url: service.homeURL,
-			name: service.homeURL.lastPathComponent,
-			systemImage: "house",
-			service: service
-		)
 		_rootNode = State(initialValue: root)
-		_homeNode = State(initialValue: home)
 	}
 
 	var body: some View {
@@ -48,11 +40,16 @@ struct SidebarView: View {
 					.modifier(FolderDropModifier(viewModel: viewModel, destination: entry.url, enabled: true))
 				}
 
-				sectionHeader("This Mac")
-					.padding(.top, 14)
+				HStack(spacing: 4) {
+					sectionHeader("This Mac")
+					Spacer(minLength: 0)
+					TreeExpansionButton(node: rootNode)
+						.padding(.trailing, 8)
+						.padding(.bottom, 4)
+				}
+				.padding(.top, 14)
 
 				DirectoryTreeRow(node: rootNode, viewModel: viewModel)
-				DirectoryTreeRow(node: homeNode, viewModel: viewModel)
 			}
 			.padding(.horizontal, 8)
 			.padding(.vertical, 10)
@@ -61,9 +58,7 @@ struct SidebarView: View {
 		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 		.background(.regularMaterial)
 		.task(id: viewModel.currentURL) {
-			let target = viewModel.currentURL
-			await rootNode.reveal(target)
-			await homeNode.reveal(target)
+			await rootNode.reveal(viewModel.currentURL)
 		}
 	}
 
@@ -103,32 +98,84 @@ struct SidebarView: View {
 	}
 }
 
+// MARK: - Tree header
+
+/// Collapses the whole tree, or re-expands the root when everything is collapsed.
+private struct TreeExpansionButton: View {
+	@ObservedObject var node: DirectoryNode
+
+	var body: some View {
+		Button {
+			if node.isExpanded {
+				node.collapseAll()
+			} else {
+				node.isExpanded = true
+				Task { await node.loadChildrenIfNeeded() }
+			}
+		} label: {
+			Image(systemName: node.isExpanded ? "chevron.up" : "chevron.down")
+				.font(.system(size: 9, weight: .bold))
+				.foregroundStyle(.secondary)
+				.frame(width: 18, height: 18)
+				.contentShape(Rectangle())
+		}
+		.buttonStyle(.plain)
+		.help(node.isExpanded ? "Collapse All Folders" : "Expand Folders")
+	}
+}
+
 // MARK: - Tree row
 
 private struct DirectoryTreeRow: View {
 	@ObservedObject var node: DirectoryNode
 	@ObservedObject var viewModel: ExplorerViewModel
+	var depth: Int = 0
+
+	private let indentPerLevel: CGFloat = 14
 
 	var body: some View {
-		DisclosureGroup(isExpanded: $node.isExpanded) {
-			ForEach(node.children) { child in
-				DirectoryTreeRow(node: child, viewModel: viewModel)
+		VStack(alignment: .leading, spacing: 2) {
+			HStack(spacing: 2) {
+				Button {
+					node.isExpanded.toggle()
+				} label: {
+					Image(systemName: "chevron.right")
+						.font(.system(size: 9, weight: .bold))
+						.foregroundStyle(.secondary)
+						.rotationEffect(.degrees(node.isExpanded ? 90 : 0))
+						.frame(width: 18, height: 18)
+						.contentShape(Rectangle())
+				}
+				.buttonStyle(.plain)
+				.help(node.isExpanded ? "Collapse" : "Expand")
+				.opacity(showsDisclosure ? 1 : 0)
+
+				SidebarRow(
+					icon: node.systemImage,
+					title: node.name,
+					tint: .accentColor,
+					isSelected: isSelected
+				) {
+					Task { await viewModel.navigate(to: node.url) }
+				}
+				.modifier(FolderDropModifier(viewModel: viewModel, destination: node.url, enabled: node.url.path != "/"))
 			}
-		} label: {
-			SidebarRow(
-				icon: node.systemImage,
-				title: node.name,
-				tint: .accentColor,
-				isSelected: isSelected
-			) {
-				Task { await viewModel.navigate(to: node.url) }
+			.padding(.leading, CGFloat(depth) * indentPerLevel)
+
+			if node.isExpanded {
+				ForEach(node.children) { child in
+					DirectoryTreeRow(node: child, viewModel: viewModel, depth: depth + 1)
+				}
 			}
-			.modifier(FolderDropModifier(viewModel: viewModel, destination: node.url, enabled: node.url.path != "/"))
 		}
 		.onChange(of: node.isExpanded) { _, expanded in
 			guard expanded else { return }
 			Task { await node.loadChildrenIfNeeded() }
 		}
+	}
+
+	private var showsDisclosure: Bool {
+		!node.hasLoaded || !node.children.isEmpty
 	}
 
 	private var isSelected: Bool {

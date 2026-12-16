@@ -31,6 +31,7 @@ extension ExplorerViewModel {
 		}
 
 		// Option+Left / Option+Right / Option+Up: history and parent navigation.
+		// Option+Return: open the Properties sheet for the selected item.
 		if flags == .option {
 			switch keyCode {
 			case KeyCode.leftArrow:
@@ -41,6 +42,9 @@ extension ExplorerViewModel {
 				return true
 			case KeyCode.upArrow:
 				Task { await goUp() }
+				return true
+			case KeyCode.returnKey, KeyCode.keypadEnter:
+				showPropertiesForSelection()
 				return true
 			default:
 				break

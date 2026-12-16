@@ -7,6 +7,8 @@ enum FileListLayout {
 	static let typeWidth: CGFloat = 116
 	static let sizeWidth: CGFloat = 82
 	static let horizontalPadding: CGFloat = 22
+	static let rowIconSize: CGFloat = 32
+	static let gridIconSize: CGFloat = 128
 }
 
 /// Center pane: sortable details table (default) or large-icon grid.
@@ -61,7 +63,7 @@ private struct DetailsHeader: View {
 	var body: some View {
 		HStack(spacing: FileListLayout.spacing) {
 			sortButton("Name", column: .name)
-				.padding(.leading, 30)
+				.padding(.leading, FileListLayout.rowIconSize + FileListLayout.spacing)
 				.frame(maxWidth: .infinity, alignment: .leading)
 			sortButton("Date Modified", column: .dateModified)
 				.frame(width: FileListLayout.dateWidth, alignment: .trailing)
@@ -100,6 +102,9 @@ private struct DetailsHeader: View {
 private struct DetailsList: View {
 	@ObservedObject var viewModel: ExplorerViewModel
 
+	@State private var rowFrames: [URL: CGRect] = [:]
+	@State private var marqueeRect: CGRect?
+
 	var body: some View {
 		List(viewModel.items, selection: $viewModel.selectedItemIDs) { item in
 			FileRow(item: item, viewModel: viewModel)
@@ -111,17 +116,54 @@ private struct DetailsList: View {
 					destination: item.url,
 					enabled: item.isDirectory && viewModel.renamingItemID != item.url
 				))
-				.simultaneousGesture(
-					TapGesture(count: 2).onEnded {
-						guard viewModel.renamingItemID != item.url else { return }
-						Task { await viewModel.activate(item) }
+				.background(
+					GeometryReader { proxy in
+						Color.clear.preference(
+							key: RowFramePreferenceKey.self,
+							value: [item.url: proxy.frame(in: .named("fileList"))]
+						)
 					}
 				)
 		}
+		.coordinateSpace(name: "fileList")
+		.onPreferenceChange(RowFramePreferenceKey.self) { rowFrames = $0 }
 		.listStyle(.inset)
 		.contextMenu { BackgroundContextMenu(viewModel: viewModel) }
+		.overlay {
+			if let marqueeRect {
+				Rectangle()
+					.fill(Color.accentColor.opacity(0.12))
+					.overlay(
+						Rectangle()
+							.strokeBorder(Color.accentColor, lineWidth: 1)
+					)
+					.frame(width: marqueeRect.width, height: marqueeRect.height)
+					.position(x: marqueeRect.midX, y: marqueeRect.midY)
+					.allowsHitTesting(false)
+			}
+		}
+		.overlay(MarqueeSelectView(rowFrames: rowFrames) { rect, urls in
+			marqueeRect = rect
+			viewModel.selectedItemIDs = urls
+		})
+		.background(FileListDoubleClickMonitor(rowFrames: rowFrames) { url in
+			guard viewModel.renamingItemID == nil else { return }
+
+			let target: FileItem?
+			if let url, let item = viewModel.items.first(where: { $0.url == url }) {
+				viewModel.selectedItemIDs = [url]
+				target = item
+			} else {
+				target = viewModel.selectedItems.first
+			}
+
+			guard let target else { return }
+			Task { await viewModel.activate(target) }
+		})
 	}
 }
+
+
 
 private struct FileRow: View {
 	let item: FileItem
@@ -133,10 +175,7 @@ private struct FileRow: View {
 
 	var body: some View {
 		HStack(spacing: FileListLayout.spacing) {
-			Image(nsImage: item.icon)
-				.resizable()
-				.interpolation(.high)
-				.frame(width: 20, height: 20)
+			ThumbnailView(item: item, pointSize: FileListLayout.rowIconSize)
 
 			if isRenaming {
 				RenameTextField(

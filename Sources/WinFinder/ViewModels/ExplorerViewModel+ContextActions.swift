@@ -33,6 +33,17 @@ extension ExplorerViewModel {
 		activeAlert = .info(item)
 	}
 
+	/// Opens the Properties sheet for a specific item.
+	func showProperties(_ item: FileItem) {
+		propertiesItem = item
+	}
+
+	/// Opens Properties for the single selected item (Alt+Enter).
+	func showPropertiesForSelection() {
+		guard selectedItemIDs.count == 1, let item = selectedItems.first else { return }
+		propertiesItem = item
+	}
+
 	/// Refreshes the current directory listing (F5).
 	func refresh() async {
 		await load()

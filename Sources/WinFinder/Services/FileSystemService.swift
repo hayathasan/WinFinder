@@ -130,6 +130,43 @@ struct FileSystemService {
 		}.value
 	}
 
+	/// Total size in bytes of all regular files contained in a directory (recursive).
+	/// `isCancelled` is polled per file so stale scans stop quickly instead of competing for I/O.
+	func recursiveSize(of url: URL, isCancelled: @escaping @Sendable () -> Bool = { false }) async -> Int64 {
+		await Task.detached(priority: .background) {
+			Self.directorySize(at: url, isCancelled: isCancelled)
+		}.value
+	}
+
+	private static func directorySize(at url: URL, isCancelled: @Sendable () -> Bool) -> Int64 {
+		let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
+		guard let enumerator = FileManager.default.enumerator(
+			at: url,
+			includingPropertiesForKeys: keys,
+			options: [],
+			errorHandler: { _, _ in true }
+		) else { return 0 }
+
+		var total: Int64 = 0
+		for case let fileURL as URL in enumerator {
+			if isCancelled() { return 0 }
+			guard let values = try? fileURL.resourceValues(forKeys: Set(keys)),
+				values.isRegularFile == true else { continue }
+			total += Int64(values.fileSize ?? 0)
+		}
+		return total
+	}
+
+	/// Applies POSIX permission bits (e.g. 0o755) to `url`.
+	func setPermissions(_ mode: Int, of url: URL) async throws {
+		try await Task.detached(priority: .userInitiated) {
+			let attributes: [FileAttributeKey: Any] = [
+				.posixPermissions: NSNumber(value: Int16(mode & 0o7777))
+			]
+			try FileManager.default.setAttributes(attributes, ofItemAtPath: url.path)
+		}.value
+	}
+
 	/// Creates a new file with a unique name in `directory` and returns its URL.
 	func createFile(named name: String, contents: Data = Data(), in directory: URL) async throws -> URL {
 		try await Task.detached(priority: .userInitiated) {

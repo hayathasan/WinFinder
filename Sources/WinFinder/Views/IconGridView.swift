@@ -4,7 +4,10 @@ import SwiftUI
 struct IconGridView: View {
 	@ObservedObject var viewModel: ExplorerViewModel
 
-	private let columns = [GridItem(.adaptive(minimum: 100, maximum: 132), spacing: 8)]
+	@State private var rowFrames: [URL: CGRect] = [:]
+	@State private var marqueeRect: CGRect?
+
+	private let columns = [GridItem(.adaptive(minimum: 148, maximum: 180), spacing: 8)]
 
 	var body: some View {
 		ScrollView {
@@ -15,8 +18,27 @@ struct IconGridView: View {
 			}
 			.padding(16)
 		}
+		.coordinateSpace(name: "iconGrid")
+		.onPreferenceChange(RowFramePreferenceKey.self) { rowFrames = $0 }
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
 		.contextMenu { BackgroundContextMenu(viewModel: viewModel) }
+		.overlay {
+			if let marqueeRect {
+				Rectangle()
+					.fill(Color.accentColor.opacity(0.12))
+					.overlay(
+						Rectangle()
+							.strokeBorder(Color.accentColor, lineWidth: 1)
+					)
+					.frame(width: marqueeRect.width, height: marqueeRect.height)
+					.position(x: marqueeRect.midX, y: marqueeRect.midY)
+					.allowsHitTesting(false)
+			}
+		}
+		.overlay(MarqueeSelectView(rowFrames: rowFrames) { rect, urls in
+			marqueeRect = rect
+			viewModel.selectedItemIDs = urls
+		})
 	}
 }
 
@@ -34,10 +56,7 @@ private struct IconCell: View {
 
 	var body: some View {
 		VStack(spacing: 6) {
-			Image(nsImage: item.icon)
-				.resizable()
-				.interpolation(.high)
-				.frame(width: 64, height: 64)
+			ThumbnailView(item: item, pointSize: FileListLayout.gridIconSize)
 
 			if isRenaming {
 				RenameTextField(
@@ -57,7 +76,7 @@ private struct IconCell: View {
 			}
 		}
 		.padding(8)
-		.frame(maxWidth: .infinity, minHeight: 110, alignment: .top)
+		.frame(maxWidth: .infinity, minHeight: 170, alignment: .top)
 		.background(
 			RoundedRectangle(cornerRadius: 6)
 				.fill(isSelected ? Color.accentColor : Color.clear)
@@ -78,6 +97,14 @@ private struct IconCell: View {
 			destination: item.url,
 			enabled: item.isDirectory && !isRenaming
 		))
+		.background(
+			GeometryReader { proxy in
+				Color.clear.preference(
+					key: RowFramePreferenceKey.self,
+					value: [item.url: proxy.frame(in: .named("iconGrid"))]
+				)
+			}
+		)
 		.opacity(cellOpacity)
 		.help(item.name)
 	}

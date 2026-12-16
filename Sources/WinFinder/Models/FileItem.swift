@@ -11,7 +11,6 @@ struct FileItem: Identifiable, Hashable {
 	let dateModified: Date?
 	let fileTypeDescription: String
 	let isHidden: Bool
-	let icon: NSImage
 
 	var id: URL { url }
 
@@ -41,10 +40,15 @@ struct FileItem: Identifiable, Hashable {
 			typeIdentifier: typeIdentifier,
 			fileExtension: url.pathExtension
 		)
-		self.icon = NSWorkspace.shared.icon(forFile: url.path)
 	}
 
 	// MARK: - Formatting helpers
+
+	/// Lazily loaded icon, used as an instant placeholder and as the fallback
+	/// for files Quick Look cannot preview. `NSWorkspace` caches these itself.
+	var fallbackIcon: NSImage {
+		NSWorkspace.shared.icon(forFile: url.path)
+	}
 
 	var formattedSize: String {
 		guard !isDirectory else { return "--" }

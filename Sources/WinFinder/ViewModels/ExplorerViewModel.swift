@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 
 /// Alerts presented by the explorer window.
@@ -59,6 +60,7 @@ final class ExplorerViewModel: ObservableObject {
 	@Published private(set) var isLoading = false
 	@Published var errorMessage: String?
 	@Published var activeAlert: ExplorerAlert?
+	@Published var propertiesItem: FileItem?
 
 	/// URLs that were cut (Cmd+X) and are awaiting a paste; rendered dimmed until then.
 	@Published var cutItemURLs: Set<URL> = []
@@ -68,10 +70,26 @@ final class ExplorerViewModel: ObservableObject {
 	let quickLook = QuickLookController()
 	var allItems: [FileItem] = []
 
-	init(service: FileSystemService = FileSystemService()) {
+	private var watcher: DirectoryWatcher?
+	private var cancellables: Set<AnyCancellable> = []
+
+	init(initialURL: URL? = nil, service: FileSystemService = FileSystemService()) {
 		self.service = service
-		self.currentURL = service.homeURL
+		self.currentURL = initialURL ?? service.homeURL
 		self.showHiddenFiles = service.showsHiddenFiles
+
+		let watcher = DirectoryWatcher { [weak self] in
+			Task { @MainActor [weak self] in
+				await self?.load()
+			}
+		}
+		self.watcher = watcher
+
+		$currentURL
+			.sink { [weak self] url in
+				self?.watcher?.watch(url: url)
+			}
+			.store(in: &cancellables)
 	}
 
 	// MARK: - Derived state
@@ -95,6 +113,7 @@ final class ExplorerViewModel: ObservableObject {
 			let listed = try await service.listDirectory(at: target, includeHidden: showHiddenFiles)
 			guard isSameLocation(target, currentURL) else { return }
 			allItems = listed
+			pruneSelection(keeping: listed)
 			applyFilterAndSort()
 			errorMessage = nil
 		} catch {
@@ -120,6 +139,15 @@ final class ExplorerViewModel: ObservableObject {
 		backStack.append(currentURL)
 		forwardStack.removeAll()
 		currentURL = url
+		prepareForNewLocation()
+		await load()
+	}
+
+	/// Replaces the current location without recording history (used by a freshly split pane).
+	func reset(to url: URL) async {
+		currentURL = url
+		backStack.removeAll()
+		forwardStack.removeAll()
 		prepareForNewLocation()
 		await load()
 	}
@@ -221,6 +249,15 @@ final class ExplorerViewModel: ObservableObject {
 		}
 		renamingItemID = nil
 		renameDraft = ""
+	}
+
+	/// Keeps the selection intact across refreshes, dropping entries that no longer exist.
+	private func pruneSelection(keeping listed: [FileItem]) {
+		let existing = Set(listed.map(\.url))
+		let valid = selectedItemIDs.filter { existing.contains($0) }
+		if valid != selectedItemIDs {
+			selectedItemIDs = valid
+		}
 	}
 
 	private func isSameLocation(_ lhs: URL, _ rhs: URL) -> Bool {

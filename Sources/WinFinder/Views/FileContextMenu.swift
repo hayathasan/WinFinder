@@ -45,7 +45,7 @@ struct FileContextMenu: View {
 
 		Button("Copy Path") { viewModel.copyPath(item) }
 		Button("Open in Terminal") { viewModel.openInTerminal(item) }
-		Button("Get Info") { viewModel.showInfo(item) }
+		Button("Properties") { viewModel.showProperties(item) }
 	}
 
 	private static func displayName(for appURL: URL) -> String {
@@ -57,6 +57,7 @@ struct FileContextMenu: View {
 /// Right-click menu for empty space in the file pane.
 struct BackgroundContextMenu: View {
 	@ObservedObject var viewModel: ExplorerViewModel
+	@ObservedObject private var thumbnails = ThumbnailService.shared
 
 	var body: some View {
 		Button("New Folder") {
@@ -81,6 +82,10 @@ struct BackgroundContextMenu: View {
 
 		Button(viewModel.showHiddenFiles ? "Hide Hidden Files" : "Show Hidden Files") {
 			viewModel.toggleHiddenFiles()
+		}
+
+		Button(thumbnails.showsThumbnails ? "Hide Thumbnails" : "Show Thumbnails") {
+			thumbnails.toggleShowsThumbnails()
 		}
 	}
 }
