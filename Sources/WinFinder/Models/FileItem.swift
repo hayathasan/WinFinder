@@ -47,10 +47,25 @@ struct FileItem: Identifiable, Hashable {
 
 	// MARK: - Formatting helpers
 
+	/// Launch Services lookups are slow enough to be felt when hundreds of cells
+	/// re-evaluate their body, so icons are cached per path.
+	private static let iconCache: NSCache<NSString, NSImage> = {
+		let cache = NSCache<NSString, NSImage>()
+		cache.countLimit = 512
+		return cache
+	}()
+
 	/// Lazily loaded icon, used as an instant placeholder and as the fallback
-	/// for files Quick Look cannot preview. `NSWorkspace` caches these itself.
+	/// for files Quick Look cannot preview.
 	var fallbackIcon: NSImage {
-		NSWorkspace.shared.icon(forFile: url.path)
+		let key = url.path as NSString
+		if let cached = Self.iconCache.object(forKey: key) {
+			return cached
+		}
+
+		let icon = NSWorkspace.shared.icon(forFile: url.path)
+		Self.iconCache.setObject(icon, forKey: key)
+		return icon
 	}
 
 	var formattedSize: String {
