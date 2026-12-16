@@ -56,6 +56,12 @@ final class ExplorerViewModel: ObservableObject {
 	@Published private(set) var collapsedGroupIDs: Set<String> = []
 	@Published var selectedItemIDs: Set<URL> = []
 	@Published var showHiddenFiles: Bool
+	@Published var gridIconSize: CGFloat = 128 {
+		didSet {
+			guard !isApplyingSettings, oldValue != gridIconSize else { return }
+			persistSettings()
+		}
+	}
 	@Published var viewMode: ViewMode = .details {
 		didSet {
 			guard !isApplyingSettings, oldValue != viewMode else { return }
@@ -135,6 +141,7 @@ final class ExplorerViewModel: ObservableObject {
 		self.foldersFirst = settings.foldersFirst
 		self.groupBy = settings.groupBy
 		self.viewMode = settings.viewMode
+		gridIconSize = settings.gridIconSize ?? 128
 		self.collapsedGroupIDs = settings.collapsedGroupIDs
 
 		let watcher = DirectoryWatcher { [weak self] in
@@ -367,6 +374,7 @@ final class ExplorerViewModel: ObservableObject {
 		foldersFirst = settings.foldersFirst
 		groupBy = settings.groupBy
 		viewMode = settings.viewMode
+		gridIconSize = settings.gridIconSize ?? 128
 		collapsedGroupIDs = settings.collapsedGroupIDs
 		isApplyingSettings = false
 	}
@@ -378,6 +386,7 @@ final class ExplorerViewModel: ObservableObject {
 			foldersFirst: foldersFirst,
 			groupBy: groupBy,
 			viewMode: viewMode,
+			gridIconSize: gridIconSize,
 			collapsedGroupIDs: collapsedGroupIDs
 		)
 		ViewSettingsStore.shared.save(settings, for: currentURL)

@@ -2,8 +2,6 @@ import SwiftUI
 
 /// Fixed metrics for the large-icon grid.
 private enum GridMetrics {
-	static let minimumCellWidth: CGFloat = 148
-	static let cellHeight: CGFloat = 178
 	static let cellSpacing: CGFloat = 8
 	static let rowSpacing: CGFloat = 12
 	static let sectionSpacing: CGFloat = 14
@@ -95,8 +93,9 @@ private struct GridSections {
 
 	init(width: CGFloat, viewModel: ExplorerViewModel) {
 		let spacing = GridMetrics.cellSpacing
-		let available = max(width - GridMetrics.contentPadding * 2, GridMetrics.minimumCellWidth)
-		let columns = max(1, Int((available + spacing) / (GridMetrics.minimumCellWidth + spacing)))
+		let minimumCellWidth = viewModel.gridIconSize + 20
+		let available = max(width - GridMetrics.contentPadding * 2, 20)
+		let columns = max(1, Int((available + spacing) / (minimumCellWidth + spacing)))
 		let width = (available - spacing * CGFloat(columns - 1)) / CGFloat(columns)
 		self.cellWidth = width
 
@@ -196,7 +195,7 @@ private struct IconCell: View {
 
 	var body: some View {
 		VStack(spacing: 6) {
-			ThumbnailView(item: item, pointSize: FileListLayout.gridIconSize)
+			ThumbnailView(item: item, pointSize: min(viewModel.gridIconSize, cellWidth - 16))
 
 			if isRenaming {
 				RenameTextField(
@@ -216,7 +215,7 @@ private struct IconCell: View {
 			}
 		}
 		.padding(8)
-		.frame(width: cellWidth, height: GridMetrics.cellHeight, alignment: .top)
+		.frame(width: cellWidth, height: min(viewModel.gridIconSize, cellWidth - 16) + 50, alignment: .top)
 		.background(
 			RoundedRectangle(cornerRadius: 6)
 				.fill(isSelected ? Color.accentColor : Color.clear)

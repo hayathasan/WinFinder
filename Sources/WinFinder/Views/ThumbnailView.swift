@@ -17,16 +17,18 @@ struct ThumbnailView: View {
 			.aspectRatio(contentMode: .fit)
 			.frame(width: pointSize, height: pointSize)
 			.task(id: requestID) {
-				image = await thumbnails.thumbnail(
+				let result = await thumbnails.thumbnail(
 					for: item,
 					pointSize: pointSize,
 					displayScale: displayScale
 				)
+				guard !Task.isCancelled else { return }
+				image = result
 			}
 	}
 
-	/// Re-runs the request when the file, its date, or the preference changes.
+	/// Re-runs the request when the file, its date, or size, scale, or thumbnail preference changes.
 	private var requestID: String {
-		"\(item.url.path)|\(item.dateModified?.timeIntervalSince1970 ?? 0)|\(thumbnails.showsThumbnails)"
+		"\(item.url.path)|\(item.dateModified?.timeIntervalSince1970 ?? 0)|\(pointSize)|\(displayScale)|\(thumbnails.showsThumbnails)"
 	}
 }

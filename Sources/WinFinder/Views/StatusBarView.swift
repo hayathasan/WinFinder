@@ -7,6 +7,7 @@ struct StatusBarView: View {
 	let items: [FileItem]
 	let selectedItemIDs: Set<URL>
 	let service: FileSystemService
+	let gridSize: Binding<CGFloat>?
 
 	@State private var folderSize: Int64?
 	@State private var isCalculatingFolderSize = false
@@ -55,6 +56,10 @@ struct StatusBarView: View {
 				} else {
 					folderSizeButton
 				}
+			}
+
+			if let gridSize {
+				GridSizeControl(size: gridSize)
 			}
 		}
 		.font(.caption)
@@ -117,5 +122,37 @@ struct StatusBarView: View {
 
 	private static func format(_ bytes: Int64) -> String {
 		ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+	}
+}
+
+private struct GridSizeControl: View {
+	@Binding var size: CGFloat
+	private let range: ClosedRange<CGFloat> = 64...256
+	private let step: CGFloat = 16
+
+	var body: some View {
+		HStack(spacing: 5) {
+			Button("Smaller icons", systemImage: "minus") {
+				size = max(range.lowerBound, size - step)
+			}
+			.disabled(size <= range.lowerBound)
+			.help("Smaller icons")
+
+			Slider(value: $size, in: range, step: step) {
+				Text("Grid icon size")
+			}
+			.labelsHidden()
+			.frame(width: 90)
+			.help("Grid icon size (\(Int(size)) pt)")
+
+			Button("Larger icons", systemImage: "plus") {
+				size = min(range.upperBound, size + step)
+			}
+			.disabled(size >= range.upperBound)
+			.help("Larger icons")
+		}
+		.labelStyle(.iconOnly)
+		.buttonStyle(.borderless)
+		.controlSize(.small)
 	}
 }

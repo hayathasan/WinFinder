@@ -7,6 +7,7 @@ struct ViewSettings: Codable, Equatable {
 	var foldersFirst: Bool = false
 	var groupBy: GroupKey = .none
 	var viewMode: ExplorerViewModel.ViewMode = .details
+	var gridIconSize: CGFloat?
 	var collapsedGroupIDs: Set<String> = []
 }
 
@@ -21,6 +22,7 @@ final class ViewSettingsStore {
 	private let sortAscendingKey = "WinFinder.sortAscending"
 	private let foldersFirstKey = "WinFinder.foldersFirst"
 	private let groupByKey = "WinFinder.groupBy"
+	private let gridSizeKey = "WinFinder.gridIconSize"
 	private let viewModeKey = "WinFinder.viewMode"
 
 	init(defaults: UserDefaults = .standard) {
@@ -80,6 +82,7 @@ final class ViewSettingsStore {
 			let mode = ExplorerViewModel.ViewMode(rawValue: raw) {
 			settings.viewMode = mode
 		}
+		settings.gridIconSize = defaults.object(forKey: gridSizeKey) as? CGFloat
 		return settings
 	}
 
@@ -96,6 +99,7 @@ final class ViewSettingsStore {
 		defaults.set(settings.sortAscending, forKey: sortAscendingKey)
 		defaults.set(settings.foldersFirst, forKey: foldersFirstKey)
 		defaults.set(settings.groupBy.rawValue, forKey: groupByKey)
+		defaults.set(settings.gridIconSize, forKey: gridSizeKey)
 		defaults.set(settings.viewMode.rawValue, forKey: viewModeKey)
 	}
 }

@@ -8,7 +8,6 @@ enum FileListLayout {
 	static let sizeWidth: CGFloat = 82
 	static let horizontalPadding: CGFloat = 22
 	static let rowIconSize: CGFloat = 32
-	static let gridIconSize: CGFloat = 128
 }
 
 /// Center pane: sortable details table (default) or large-icon grid.

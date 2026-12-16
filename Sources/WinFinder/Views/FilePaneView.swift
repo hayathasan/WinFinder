@@ -16,7 +16,8 @@ struct FilePaneView: View {
 			StatusBarView(
 				items: viewModel.items,
 				selectedItemIDs: viewModel.selectedItemIDs,
-				service: viewModel.service
+				service: viewModel.service,
+				gridSize: viewModel.viewMode == .icons ? $viewModel.gridIconSize : nil
 			)
 		}
 		.frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
