@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Collapsible header shown above each group in the details list.
+/// Collapsible header shown above each group in the details list and icon grid.
 /// Clicking it toggles the group; the row itself is never selectable.
 struct GroupHeaderView: View {
 	let group: FileGroup
@@ -33,7 +33,24 @@ struct GroupHeaderView: View {
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
+		.contextMenu { GroupVisibilityMenu(viewModel: viewModel) }
 		.padding(.vertical, 1)
 		.help(isCollapsed ? "Expand \(group.title)" : "Collapse \(group.title)")
+	}
+}
+
+struct GroupVisibilityMenu: View {
+	@ObservedObject var viewModel: ExplorerViewModel
+
+	var body: some View {
+		Button("Collapse All") {
+			viewModel.setAllGroupsCollapsed(true)
+		}
+		.disabled(viewModel.groups.allSatisfy { viewModel.isGroupCollapsed($0) })
+
+		Button("Expand All") {
+			viewModel.setAllGroupsCollapsed(false)
+		}
+		.disabled(!viewModel.groups.contains { viewModel.isGroupCollapsed($0) })
 	}
 }

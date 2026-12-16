@@ -122,6 +122,11 @@ struct BackgroundContextMenu: View {
 					}
 				))
 			}
+
+			if !viewModel.groups.isEmpty {
+				Divider()
+				GroupVisibilityMenu(viewModel: viewModel)
+			}
 		}
 
 		Button(viewModel.showHiddenFiles ? "Hide Hidden Files" : "Show Hidden Files") {

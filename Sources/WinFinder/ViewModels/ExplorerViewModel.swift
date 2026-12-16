@@ -198,6 +198,17 @@ final class ExplorerViewModel: ObservableObject {
 		persistSettings()
 	}
 
+	func setAllGroupsCollapsed(_ collapsed: Bool) {
+		let ids = groups.map(\.id)
+		if collapsed {
+			collapsedGroupIDs.formUnion(ids)
+			selectedItemIDs.removeAll()
+		} else {
+			collapsedGroupIDs.subtract(ids)
+		}
+		persistSettings()
+	}
+
 	// MARK: - Loading
 
 	/// Reads the current directory, applying the hidden-files setting and active filter/sort.
