@@ -7,7 +7,7 @@ enum FileListLayout {
 	static let typeWidth: CGFloat = 116
 	static let sizeWidth: CGFloat = 82
 	static let horizontalPadding: CGFloat = 22
-	static let rowIconSize: CGFloat = 32
+	static func rowIconSize(for height: CGFloat) -> CGFloat { height - 4 }
 }
 
 /// Center pane: sortable details table (default) or large-icon grid.
@@ -62,7 +62,7 @@ private struct DetailsHeader: View {
 	var body: some View {
 		HStack(spacing: FileListLayout.spacing) {
 			sortButton("Name", column: .name)
-				.padding(.leading, FileListLayout.rowIconSize + FileListLayout.spacing)
+				.padding(.leading, FileListLayout.rowIconSize(for: viewModel.rowHeight) + FileListLayout.spacing)
 				.frame(maxWidth: .infinity, alignment: .leading)
 			sortButton("Date Modified", column: .dateModified)
 				.frame(width: FileListLayout.dateWidth, alignment: .trailing)
@@ -131,6 +131,7 @@ private struct DetailsList: View {
 		.coordinateSpace(name: "fileList")
 		.onPreferenceChange(RowFramePreferenceKey.self) { rowFrames = $0 }
 		.listStyle(.inset)
+		.environment(\.defaultMinListRowHeight, viewModel.rowHeight)
 		.contextMenu { BackgroundContextMenu(viewModel: viewModel) }
 		.overlay {
 			if let marqueeRect {
@@ -198,7 +199,7 @@ private struct FileRowView: View {
 
 	var body: some View {
 		HStack(spacing: FileListLayout.spacing) {
-			ThumbnailView(item: item, pointSize: FileListLayout.rowIconSize)
+			ThumbnailView(item: item, pointSize: FileListLayout.rowIconSize(for: viewModel.rowHeight))
 
 			if isRenaming {
 				RenameTextField(
@@ -238,7 +239,7 @@ private struct FileRowView: View {
 				.monospacedDigit()
 				.frame(width: FileListLayout.sizeWidth, alignment: .trailing)
 		}
-		.padding(.vertical, 2)
+		.frame(minHeight: viewModel.rowHeight)
 		.opacity(rowOpacity)
 	}
 

@@ -56,6 +56,12 @@ final class ExplorerViewModel: ObservableObject {
 	@Published private(set) var collapsedGroupIDs: Set<String> = []
 	@Published var selectedItemIDs: Set<URL> = []
 	@Published var showHiddenFiles: Bool
+	@Published var rowHeight: CGFloat = 36 {
+		didSet {
+			guard !isApplyingSettings, oldValue != rowHeight else { return }
+			persistSettings()
+		}
+	}
 	@Published var gridIconSize: CGFloat = 128 {
 		didSet {
 			guard !isApplyingSettings, oldValue != gridIconSize else { return }
@@ -141,6 +147,7 @@ final class ExplorerViewModel: ObservableObject {
 		self.foldersFirst = settings.foldersFirst
 		self.groupBy = settings.groupBy
 		self.viewMode = settings.viewMode
+		rowHeight = settings.rowHeight ?? 36
 		gridIconSize = settings.gridIconSize ?? 128
 		self.collapsedGroupIDs = settings.collapsedGroupIDs
 
@@ -385,6 +392,7 @@ final class ExplorerViewModel: ObservableObject {
 		foldersFirst = settings.foldersFirst
 		groupBy = settings.groupBy
 		viewMode = settings.viewMode
+		rowHeight = settings.rowHeight ?? 36
 		gridIconSize = settings.gridIconSize ?? 128
 		collapsedGroupIDs = settings.collapsedGroupIDs
 		isApplyingSettings = false
@@ -397,6 +405,7 @@ final class ExplorerViewModel: ObservableObject {
 			foldersFirst: foldersFirst,
 			groupBy: groupBy,
 			viewMode: viewMode,
+			rowHeight: rowHeight,
 			gridIconSize: gridIconSize,
 			collapsedGroupIDs: collapsedGroupIDs
 		)

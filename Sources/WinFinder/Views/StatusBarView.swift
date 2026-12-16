@@ -7,7 +7,8 @@ struct StatusBarView: View {
 	let items: [FileItem]
 	let selectedItemIDs: Set<URL>
 	let service: FileSystemService
-	let gridSize: Binding<CGFloat>?
+	let isGrid: Bool
+	@Binding var itemSize: CGFloat
 
 	@State private var folderSize: Int64?
 	@State private var isCalculatingFolderSize = false
@@ -58,9 +59,7 @@ struct StatusBarView: View {
 				}
 			}
 
-			if let gridSize {
-				GridSizeControl(size: gridSize)
-			}
+			ItemSizeControl(size: $itemSize, isGrid: isGrid)
 		}
 		.font(.caption)
 		.foregroundStyle(.secondary)
@@ -125,31 +124,35 @@ struct StatusBarView: View {
 	}
 }
 
-private struct GridSizeControl: View {
+private struct ItemSizeControl: View {
 	@Binding var size: CGFloat
-	private let range: ClosedRange<CGFloat> = 64...256
-	private let step: CGFloat = 16
+	let isGrid: Bool
+	private var range: ClosedRange<CGFloat> { isGrid ? 64...256 : 20...68 }
+	private var step: CGFloat { isGrid ? 16 : 4 }
+	private var decrease: String { isGrid ? "Smaller icons" : "Decrease row height" }
+	private var increase: String { isGrid ? "Larger icons" : "Increase row height" }
+	private var title: String { isGrid ? "Grid icon size" : "Row height" }
 
 	var body: some View {
 		HStack(spacing: 5) {
-			Button("Smaller icons", systemImage: "minus") {
+			Button(decrease, systemImage: "minus") {
 				size = max(range.lowerBound, size - step)
 			}
 			.disabled(size <= range.lowerBound)
-			.help("Smaller icons")
+			.help(decrease)
 
 			Slider(value: $size, in: range, step: step) {
-				Text("Grid icon size")
+				Text(title)
 			}
 			.labelsHidden()
 			.frame(width: 90)
-			.help("Grid icon size (\(Int(size)) pt)")
+			.help("\(title) (\(Int(size)) pt)")
 
-			Button("Larger icons", systemImage: "plus") {
+			Button(increase, systemImage: "plus") {
 				size = min(range.upperBound, size + step)
 			}
 			.disabled(size >= range.upperBound)
-			.help("Larger icons")
+			.help(increase)
 		}
 		.labelStyle(.iconOnly)
 		.buttonStyle(.borderless)

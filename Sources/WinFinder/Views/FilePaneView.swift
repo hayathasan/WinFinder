@@ -17,7 +17,8 @@ struct FilePaneView: View {
 				items: viewModel.items,
 				selectedItemIDs: viewModel.selectedItemIDs,
 				service: viewModel.service,
-				gridSize: viewModel.viewMode == .icons ? $viewModel.gridIconSize : nil
+				isGrid: viewModel.viewMode == .icons,
+				itemSize: viewModel.viewMode == .icons ? $viewModel.gridIconSize : $viewModel.rowHeight
 			)
 		}
 		.frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)

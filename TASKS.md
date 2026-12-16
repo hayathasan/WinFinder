@@ -141,7 +141,7 @@ Acceptance:
 - [x] Persist sort column, direction, folders-first, grouping, collapsed groups, and view mode per folder (parent inheritance + last-used fallback).
 - [x] Persist view mode and hidden-file preference across launches.
 - [x] Adjustable grid icon size per folder.
-- [ ] Adjustable details row density.
+- [x] Adjustable details row density per folder.
 - [ ] Gallery view with larger thumbnails.
 - [x] “Folders first” toggle (Windows-style: off by default, folders sort with files) plus natural name sorting.
 - [ ] Strict (case/codepoint) name sorting option.
