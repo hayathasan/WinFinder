@@ -1,7 +1,7 @@
 import Foundation
 
 /// Windows Explorer-style grouping categories.
-enum GroupKey: String, CaseIterable {
+enum GroupKey: String, CaseIterable, Codable {
 	case none
 	case name
 	case dateModified

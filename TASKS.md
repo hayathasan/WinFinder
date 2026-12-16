@@ -138,8 +138,8 @@ Acceptance:
 ### Views and columns
 
 - [ ] Resizable/reorderable columns with persisted widths.
-- [x] Persist sort column, direction, and folders-first preference (global; per-folder settings still open).
-- [ ] Persist view mode and hidden-file preference across launches.
+- [x] Persist sort column, direction, folders-first, grouping, collapsed groups, and view mode per folder (parent inheritance + last-used fallback).
+- [x] Persist view mode and hidden-file preference across launches.
 - [ ] Adjustable icon size and row density.
 - [ ] Gallery view with larger thumbnails.
 - [x] “Folders first” toggle (Windows-style: off by default, folders sort with files) plus natural name sorting.
@@ -149,7 +149,7 @@ Acceptance:
 
 ## Sorting & grouping scope (Windows Explorer parity)
 
-Status: Phase 1 shipped; Phases 2–7 open.
+Status: Phases 1–4 and 6 shipped; Phase 5 open.
 
 | Phase | Work | Status |
 |---|---|---|
@@ -158,7 +158,7 @@ Status: Phase 1 shipped; Phases 2–7 open.
 | 3. Details grouped UI | `Section(isExpanded:)` headers, collapse state, selection pruning for hidden groups | done (custom collapsible headers; use the “Group by” context submenu) |
 | 4. Grid grouped UI | One `LazyVGrid` per group inside a `LazyVStack` (headers span the row); marquee frames unchanged | done |
 | 5. Interaction hardening | Keyboard/marquee/drag/Quick Look across headers and collapsed groups; visible vs total counts in status bar | open |
-| 6. Per-folder persistence | `ViewSettingsStore` keyed by path with parent inheritance and known-folder defaults | open |
+| 6. Per-folder persistence | `ViewSettingsStore` keyed by path with parent inheritance and global fallback | done |
 | 7. Metadata attributes | Authors/Tags/Title via `NSMetadataItem` (not available in `URLResourceValues`), async load + cache, columns | optional |
 
 Decisions taken:

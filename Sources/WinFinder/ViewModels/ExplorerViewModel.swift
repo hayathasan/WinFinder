@@ -23,7 +23,7 @@ enum ExplorerAlert: Identifiable {
 /// Drives the explorer window: location, listing, selection, filtering, sorting and history.
 @MainActor
 final class ExplorerViewModel: ObservableObject {
-	enum SortColumn: String, CaseIterable {
+	enum SortColumn: String, CaseIterable, Codable {
 		case name
 		case dateModified
 		case dateCreated
@@ -41,7 +41,7 @@ final class ExplorerViewModel: ObservableObject {
 		}
 	}
 
-	enum ViewMode: Hashable {
+	enum ViewMode: String, Codable, Hashable {
 		case details
 		case icons
 	}
@@ -52,39 +52,44 @@ final class ExplorerViewModel: ObservableObject {
 	@Published var items: [FileItem] = []
 	/// Buckets of `items` when `groupBy != .none`; empty for a flat list.
 	@Published private(set) var groups: [FileGroup] = []
-	/// Group IDs the user has collapsed; in-memory only for now.
+	/// Group IDs the user has collapsed, persisted per folder.
 	@Published private(set) var collapsedGroupIDs: Set<String> = []
 	@Published var selectedItemIDs: Set<URL> = []
 	@Published var showHiddenFiles: Bool
-	@Published var viewMode: ViewMode = .details
+	@Published var viewMode: ViewMode = .details {
+		didSet {
+			guard !isApplyingSettings, oldValue != viewMode else { return }
+			persistSettings()
+		}
+	}
 	@Published var sortColumn: SortColumn = .name {
 		didSet {
-			guard oldValue != sortColumn else { return }
-			UserDefaults.standard.set(sortColumn.rawValue, forKey: Self.sortColumnKey)
+			guard !isApplyingSettings, oldValue != sortColumn else { return }
+			persistSettings()
 			applyFilterAndSort()
 		}
 	}
 	@Published var sortAscending: Bool = true {
 		didSet {
-			guard oldValue != sortAscending else { return }
-			UserDefaults.standard.set(sortAscending, forKey: Self.sortAscendingKey)
+			guard !isApplyingSettings, oldValue != sortAscending else { return }
+			persistSettings()
 			applyFilterAndSort()
 		}
 	}
 	/// Windows-style: off by default so folders sort together with files.
 	@Published var foldersFirst: Bool = false {
 		didSet {
-			guard oldValue != foldersFirst else { return }
-			UserDefaults.standard.set(foldersFirst, forKey: Self.foldersFirstKey)
+			guard !isApplyingSettings, oldValue != foldersFirst else { return }
+			persistSettings()
 			applyFilterAndSort()
 		}
 	}
 	/// Buckets the list under group headers; `.none` keeps a flat list.
 	@Published var groupBy: GroupKey = .none {
 		didSet {
-			guard oldValue != groupBy else { return }
-			UserDefaults.standard.set(groupBy.rawValue, forKey: Self.groupByKey)
+			guard !isApplyingSettings, oldValue != groupBy else { return }
 			collapsedGroupIDs.removeAll()
+			persistSettings()
 			applyFilterAndSort()
 		}
 	}
@@ -116,32 +121,21 @@ final class ExplorerViewModel: ObservableObject {
 
 	private var watcher: DirectoryWatcher?
 	private var cancellables: Set<AnyCancellable> = []
-
-	private static let sortColumnKey = "WinFinder.sortColumn"
-	private static let sortAscendingKey = "WinFinder.sortAscending"
-	private static let foldersFirstKey = "WinFinder.foldersFirst"
-	private static let groupByKey = "WinFinder.groupBy"
+	private var isApplyingSettings = false
 
 	init(initialURL: URL? = nil, service: FileSystemService = FileSystemService()) {
+		let startURL = initialURL ?? service.homeURL
 		self.service = service
-		self.currentURL = initialURL ?? service.homeURL
+		self.currentURL = startURL
 		self.showHiddenFiles = service.showsHiddenFiles
 
-		let defaults = UserDefaults.standard
-		if let storedSort = defaults.string(forKey: Self.sortColumnKey),
-			let column = SortColumn(rawValue: storedSort) {
-			self.sortColumn = column
-		}
-		if defaults.object(forKey: Self.sortAscendingKey) != nil {
-			self.sortAscending = defaults.bool(forKey: Self.sortAscendingKey)
-		}
-		if defaults.object(forKey: Self.foldersFirstKey) != nil {
-			self.foldersFirst = defaults.bool(forKey: Self.foldersFirstKey)
-		}
-		if let storedGroup = defaults.string(forKey: Self.groupByKey),
-			let key = GroupKey(rawValue: storedGroup) {
-			self.groupBy = key
-		}
+		let settings = ViewSettingsStore.shared.settings(for: startURL)
+		self.sortColumn = settings.sortColumn
+		self.sortAscending = settings.sortAscending
+		self.foldersFirst = settings.foldersFirst
+		self.groupBy = settings.groupBy
+		self.viewMode = settings.viewMode
+		self.collapsedGroupIDs = settings.collapsedGroupIDs
 
 		let watcher = DirectoryWatcher { [weak self] in
 			Task { @MainActor [weak self] in
@@ -194,6 +188,7 @@ final class ExplorerViewModel: ObservableObject {
 			let hidden = Set(group.items.map(\.url))
 			selectedItemIDs = selectedItemIDs.subtracting(hidden)
 		}
+		persistSettings()
 	}
 
 	// MARK: - Loading
@@ -234,6 +229,7 @@ final class ExplorerViewModel: ObservableObject {
 		forwardStack.removeAll()
 		currentURL = url
 		prepareForNewLocation()
+		applyStoredSettings(for: url)
 		await load()
 	}
 
@@ -243,6 +239,7 @@ final class ExplorerViewModel: ObservableObject {
 		backStack.removeAll()
 		forwardStack.removeAll()
 		prepareForNewLocation()
+		applyStoredSettings(for: url)
 		await load()
 	}
 
@@ -251,6 +248,7 @@ final class ExplorerViewModel: ObservableObject {
 		forwardStack.append(currentURL)
 		currentURL = previous
 		prepareForNewLocation()
+		applyStoredSettings(for: previous)
 		await load()
 	}
 
@@ -259,6 +257,7 @@ final class ExplorerViewModel: ObservableObject {
 		backStack.append(currentURL)
 		currentURL = next
 		prepareForNewLocation()
+		applyStoredSettings(for: next)
 		await load()
 	}
 
@@ -359,6 +358,30 @@ final class ExplorerViewModel: ObservableObject {
 	}
 
 	// MARK: - Private
+
+	private func applyStoredSettings(for url: URL) {
+		let settings = ViewSettingsStore.shared.settings(for: url)
+		isApplyingSettings = true
+		sortColumn = settings.sortColumn
+		sortAscending = settings.sortAscending
+		foldersFirst = settings.foldersFirst
+		groupBy = settings.groupBy
+		viewMode = settings.viewMode
+		collapsedGroupIDs = settings.collapsedGroupIDs
+		isApplyingSettings = false
+	}
+
+	private func persistSettings() {
+		let settings = ViewSettings(
+			sortColumn: sortColumn,
+			sortAscending: sortAscending,
+			foldersFirst: foldersFirst,
+			groupBy: groupBy,
+			viewMode: viewMode,
+			collapsedGroupIDs: collapsedGroupIDs
+		)
+		ViewSettingsStore.shared.save(settings, for: currentURL)
+	}
 
 	private func prepareForNewLocation() {
 		selectedItemIDs.removeAll()
