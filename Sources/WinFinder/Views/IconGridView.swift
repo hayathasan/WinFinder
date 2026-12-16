@@ -11,12 +11,16 @@ struct IconGridView: View {
 
 	var body: some View {
 		ScrollView {
-			LazyVGrid(columns: columns, spacing: 12) {
-				ForEach(viewModel.items) { item in
-					IconCell(item: item, viewModel: viewModel)
+			if viewModel.groups.isEmpty {
+				LazyVGrid(columns: columns, spacing: 12) {
+					ForEach(viewModel.items) { item in
+						IconCell(item: item, viewModel: viewModel)
+					}
 				}
+				.padding(16)
+			} else {
+				groupedContent
 			}
-			.padding(16)
 		}
 		.coordinateSpace(name: "iconGrid")
 		.onPreferenceChange(RowFramePreferenceKey.self) { rowFrames = $0 }
@@ -39,6 +43,25 @@ struct IconGridView: View {
 			marqueeRect = rect
 			viewModel.selectedItemIDs = urls
 		})
+	}
+
+	/// One lazy grid per group so headers span the full width.
+	private var groupedContent: some View {
+		LazyVStack(alignment: .leading, spacing: 14) {
+			ForEach(viewModel.groups) { group in
+				GroupHeaderView(group: group, viewModel: viewModel)
+					.padding(.horizontal, 4)
+
+				if !viewModel.isGroupCollapsed(group) {
+					LazyVGrid(columns: columns, spacing: 12) {
+						ForEach(group.items) { item in
+							IconCell(item: item, viewModel: viewModel)
+						}
+					}
+				}
+			}
+		}
+		.padding(16)
 	}
 }
 

@@ -156,7 +156,7 @@ Status: Phase 1 shipped; Phases 2–7 open.
 | 1. Sort core | `SortColumn` gains Date Created; folders-first toggle (default off); “Sort by” submenu with checkmarks and Asc/Desc; sort prefs persisted | done |
 | 2. Grouping model | `GroupKey` enum + bucket functions (name letter, date buckets, size buckets, type); `[FileRow]` model (`.header` / `.item`); in-group secondary sort | done (model only, no UI yet) |
 | 3. Details grouped UI | `Section(isExpanded:)` headers, collapse state, selection pruning for hidden groups | done (custom collapsible headers; use the “Group by” context submenu) |
-| 4. Grid grouped UI | Spike `LazyVGrid` sections; fallback = one `LazyVGrid` per group inside `LazyVStack`; recheck marquee frames | open |
+| 4. Grid grouped UI | One `LazyVGrid` per group inside a `LazyVStack` (headers span the row); marquee frames unchanged | done |
 | 5. Interaction hardening | Keyboard/marquee/drag/Quick Look across headers and collapsed groups; visible vs total counts in status bar | open |
 | 6. Per-folder persistence | `ViewSettingsStore` keyed by path with parent inheritance and known-folder defaults | open |
 | 7. Metadata attributes | Authors/Tags/Title via `NSMetadataItem` (not available in `URLResourceValues`), async load + cache, columns | optional |
@@ -220,7 +220,7 @@ Verify in the app:
 - [ ] Marquee selection works in details and icon views.
 - [ ] Drag a row onto a folder and onto the sidebar.
 - [ ] Thumbnails: images/videos/PDFs show previews in both views; toolbar photo button toggles them off and back on.
-- [ ] Grouping: “Group by Name/Date/Type/Size” shows collapsible headers; collapsing deselects hidden rows and arrows skip collapsed items.
+- [ ] Grouping: “Group by Name/Date/Type/Size” shows collapsible headers in both details and icon views; collapsing deselects hidden rows and arrows skip collapsed items.
 - [ ] Status bar: no size when nothing is selected, `File Size` for selected files, refresh button computes `Folder Size` for selected folders and resets on selection change.
 - [ ] Properties rename + permission changes.
 - [ ] External file changes refresh automatically without losing selection.
