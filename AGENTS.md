@@ -13,3 +13,10 @@
 - All file I/O must use `FileManager.default` asynchronously (`Task.detached` or `async/await`) so the UI never freezes on large folders.
 - Always request/handle macOS permissions gracefully (show a clear permission banner if `/Users/.../Desktop` or `Documents` is restricted).
 
+## Build & Commit Workflow (required on every build)
+
+1. `swift build` — must finish with no errors.
+2. `./build_app.sh` — refreshes the `WinFinder.app` bundle (the app runs the copied release binary; `swift build` alone leaves it stale).
+3. Quit and relaunch `WinFinder.app` (`osascript -e 'quit app "WinFinder"'` then `open WinFinder.app`).
+4. `git commit` the change with a descriptive message. Never commit `WinFinder.app/` or `.build/`.
+
