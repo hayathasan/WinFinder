@@ -82,33 +82,35 @@ struct BackgroundContextMenu: View {
 
 		Menu("Sort by") {
 			ForEach(ExplorerViewModel.SortColumn.allCases, id: \.self) { column in
-				Button {
-					viewModel.sort(by: column)
-				} label: {
-					menuLabel(column.title, checked: viewModel.sortColumn == column)
+				Toggle(column.title, isOn: Binding(
+					get: { viewModel.sortColumn == column },
+					set: { isOn in
+						if isOn { viewModel.sort(by: column) }
+					}
+				))
+			}
+
+			Divider()
+
+			Toggle("Ascending", isOn: Binding(
+				get: { viewModel.sortAscending },
+				set: { isOn in
+					if isOn { viewModel.setSortDirection(ascending: true) }
 				}
-			}
+			))
+			Toggle("Descending", isOn: Binding(
+				get: { !viewModel.sortAscending },
+				set: { isOn in
+					if isOn { viewModel.setSortDirection(ascending: false) }
+				}
+			))
 
 			Divider()
 
-			Button {
-				viewModel.setSortDirection(ascending: true)
-			} label: {
-				menuLabel("Ascending", checked: viewModel.sortAscending)
-			}
-			Button {
-				viewModel.setSortDirection(ascending: false)
-			} label: {
-				menuLabel("Descending", checked: !viewModel.sortAscending)
-			}
-
-			Divider()
-
-			Button {
-				viewModel.toggleFoldersFirst()
-			} label: {
-				menuLabel("Folders First", checked: viewModel.foldersFirst)
-			}
+			Toggle("Folders First", isOn: Binding(
+				get: { viewModel.foldersFirst },
+				set: { viewModel.setFoldersFirst($0) }
+			))
 		}
 
 		Button(viewModel.showHiddenFiles ? "Hide Hidden Files" : "Show Hidden Files") {
@@ -117,14 +119,6 @@ struct BackgroundContextMenu: View {
 
 		Button(thumbnails.showsThumbnails ? "Hide Thumbnails" : "Show Thumbnails") {
 			thumbnails.toggleShowsThumbnails()
-		}
-	}
-
-	private func menuLabel(_ title: String, checked: Bool) -> some View {
-		HStack(spacing: 6) {
-			Image(systemName: "checkmark")
-				.opacity(checked ? 1 : 0)
-			Text(title)
 		}
 	}
 }

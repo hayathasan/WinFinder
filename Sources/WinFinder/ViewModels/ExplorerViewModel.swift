@@ -251,6 +251,10 @@ final class ExplorerViewModel: ObservableObject {
 		foldersFirst.toggle()
 	}
 
+	func setFoldersFirst(_ on: Bool) {
+		foldersFirst = on
+	}
+
 	// MARK: - Preferences
 
 	/// Toggles hidden files via the service and reloads the current directory.
